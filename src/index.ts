@@ -10,6 +10,7 @@ export interface RehypeTikzjaxOptions extends TeXOptions, SvgOptions {
   className?: string;
   removeBlankLines?: boolean;
   onError? : 'skip' | 'throw';
+  adaptiveColors?: boolean;
 }
 
 const renderTikz = tex2svg.default || tex2svg;
@@ -35,7 +36,7 @@ interface TikzBlock extends Element{
   ]
 }
 
-function isTikzBlock(node:Element): node is TikzBlock {
+function isTikzBlock(node: Element): node is TikzBlock {
   return (
     node.tagName === 'pre' && 
     node.children?.length === 1 && 
@@ -58,12 +59,13 @@ const RehypeTikzjax: Plugin<[RehypeTikzjaxOptions?], Root> = (options = {}) => {
     className = 'tikz-diagram',
     removeBlankLines = true,
     onError = 'skip',
+    adaptiveColors = false,
     ...tikzOptions
   } = options;
 
   return async (tree) => {
 
-    const nodesToConvert:TargetNode[] = [];
+    const nodesToConvert: TargetNode[] = [];
 
     visit(tree, 'element', (node, index, parent) => {
       if (isTikzBlock(node) && index !== undefined && parent) {
@@ -80,7 +82,12 @@ const RehypeTikzjax: Plugin<[RehypeTikzjaxOptions?], Root> = (options = {}) => {
       await new Promise<void>((resolve, reject) => {
         processing = processing.then(async () => {
           try {
-            const svg = await renderTikz(tikzsrc, tikzOptions);
+            let svg = await renderTikz(tikzsrc, tikzOptions);
+	    if (adaptiveColors) {
+              svg = svg
+	        .replaceAll(/("#000"|"black")/g, `"currentColor"`)
+	        .replaceAll(/("#fff"|"white")/g, `"var(--background-primary)"`);
+	    }
             const svgHast = fromHtml(svg, { fragment: true });
             const svgNode = svgHast.children[0] as Element;
 
