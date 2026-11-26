@@ -1,5 +1,5 @@
 {
-  "name": "rehype-tikzjax",
+  "name": "@yavidor/rehype-tikzjax",
   "version": "0.1.2",
   "description": "rehype tikz plugin using node-tikzjax",
   "keywords": [
